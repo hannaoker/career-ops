@@ -25,6 +25,7 @@ import base64
 import hashlib
 import json
 import secrets
+import shlex
 import subprocess
 import sys
 import urllib.parse
@@ -122,9 +123,21 @@ def authorize(client_path):
         "refresh_token": refresh_token,
         "scope": DRIVE_READONLY_SCOPE,
     })
+    # Pass the secret over stdin, never argv: command-line arguments are visible
+    # to every process of the same user via `ps` and land in process-accounting
+    # logs. `security -i` reads commands from stdin.
+    command = "add-generic-password -U -s {service} -a {account} -w {secret}\n".format(
+        service=shlex.quote(KEYCHAIN_SERVICE),
+        account=shlex.quote(KEYCHAIN_ACCOUNT),
+        secret=shlex.quote(credential),
+    )
     subprocess.run(
-        ["security", "add-generic-password", "-U", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w", credential],
-        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        ["security", "-i"],
+        input=command,
+        text=True,
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
     )
 
 

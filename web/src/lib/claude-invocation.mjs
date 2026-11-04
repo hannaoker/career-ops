@@ -78,7 +78,7 @@ function scopeFrom(allowed) {
  * @type {{persisting: ToolScope, readOnly: ToolScope}}
  */
 export const TOOL_SCOPES = Object.freeze({
-  persisting: scopeFrom("Read,WebFetch,WebSearch,Write,Edit,Bash,Glob,Grep"),
+  persisting: scopeFrom("Read,WebFetch,WebSearch,Write,Edit,Bash(node:*),Glob,Grep"),
   readOnly: scopeFrom("Read,WebFetch,WebSearch,Glob,Grep"),
 });
 

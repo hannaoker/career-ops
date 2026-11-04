@@ -14,7 +14,7 @@ import { randomUUID } from "node:crypto";
 export function atomicWrite(file: string, content: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp-${process.pid}-${randomUUID()}`;
-  fs.writeFileSync(tmp, content, "utf8");
+  fs.writeFileSync(tmp, content, { encoding: "utf8", mode: 0o600 });
   fs.renameSync(tmp, file);
 }
 
@@ -25,7 +25,7 @@ export function backup(file: string): string | null {
     if (!cur.trim()) return null;
     const ts = new Date().toISOString().replace(/[:.]/g, "-");
     const bak = `${file}.bak-${ts}`;
-    fs.writeFileSync(bak, cur, "utf8");
+    fs.writeFileSync(bak, cur, { encoding: "utf8", mode: 0o600 });
     return bak;
   } catch {
     return null; // no prior file → nothing to back up

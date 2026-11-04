@@ -69,7 +69,7 @@ export function localToday(now = new Date(), timeZone = PERSONAL_TIME_ZONE) {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
-const TERMINAL_WORDS = '(?:accepted|closed|declined|hired|rejected|withdrawn|passed)';
+const TERMINAL_WORDS = '(?:accepted|closed|declined|hired|rejected|withdrawn|passed\\s+(?:on|over))';
 const HEDGED_TERMINAL = new RegExp(
   `\\b(?:not|never|no|likely|possibly|probably|maybe|perhaps|potentially|if|unless|pending)\\s+(?:yet\\s+|been\\s+|be\\s+)*${TERMINAL_WORDS}\\b`,
   'g',
