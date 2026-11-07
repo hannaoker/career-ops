@@ -101,7 +101,7 @@ export async function POST(req: Request) {
         "--verbose",
         "--include-partial-messages",
         "--permission-mode",
-        "acceptEdits",
+        "default",
         "--allowedTools",
         "Read,WebFetch,Glob,Grep",
         "--disallowedTools",

@@ -54,7 +54,7 @@ export function runPlanner(opts: {
   // faster startup (skips the user's global playwright/gmail/linear/… servers
   // the planner doesn't need; it only reads local files).
   const args = isClaude
-    ? ["-p", prompt, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--allowedTools", "Read,Glob,Grep", "--disallowedTools", "Bash,Write,Edit,NotebookEdit,Task,WebFetch,WebSearch"]
+    ? ["-p", prompt, "--permission-mode", "default", "--strict-mcp-config", "--allowedTools", "Read,Glob,Grep", "--disallowedTools", "Bash,Write,Edit,NotebookEdit,Task,WebFetch,WebSearch"]
     : spec.args(prompt);
   // Scale the timeout with form size (big forms = more drafting). Cap < maxDuration.
   const killMs = Math.min(300_000, 150_000 + fieldCount * 6_000);

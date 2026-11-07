@@ -215,3 +215,7 @@ token.json
 *.token
 *credentials*.json
 *.xlsx
+
+# Python
+__pycache__/
+*.py[cod]

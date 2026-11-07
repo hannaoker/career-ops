@@ -75,10 +75,41 @@ function scopeFrom(allowed) {
  * its CV in a `<<cv-html>>` envelope the backend persists (#2185), and research
  * only reports.
  *
- * @type {{persisting: ToolScope, readOnly: ToolScope}}
+ * Persisting kinds read untrusted job postings, so their write and shell access
+ * is scoped to exactly what the modes produce. `Bash(node:*)` would allow
+ * `node -e …` (arbitrary code), and an unscoped Write/Edit would let an injected
+ * posting rewrite one of the allowed scripts and then run it. Paths are relative
+ * to the career-ops root, which is the agent's cwd (see run/route.ts).
  */
+export const PERSISTING_WRITE_PATHS = Object.freeze([
+  "reports/**",
+  "output/**",
+  "batch/tracker-additions/**",
+  "jds/**",
+  "portals.yml",
+]);
+export const PERSISTING_SCRIPTS = Object.freeze([
+  "reserve-report-num.mjs",
+  "merge-tracker.mjs",
+  "verify-portals.mjs",
+  "generate-pdf.mjs",
+]);
+
+function persistingAllowed() {
+  return [
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Glob",
+    "Grep",
+    ...PERSISTING_WRITE_PATHS.flatMap((p) => [`Write(${p})`, `Edit(${p})`]),
+    ...PERSISTING_SCRIPTS.map((s) => `Bash(node ${s}:*)`),
+  ].join(",");
+}
+
+/** @type {{persisting: ToolScope, readOnly: ToolScope}} */
 export const TOOL_SCOPES = Object.freeze({
-  persisting: scopeFrom("Read,WebFetch,WebSearch,Write,Edit,Bash(node:*),Glob,Grep"),
+  persisting: scopeFrom(persistingAllowed()),
   readOnly: scopeFrom("Read,WebFetch,WebSearch,Glob,Grep"),
 });
 
@@ -137,7 +168,11 @@ export function claudeCliArgs({ kind, prompt }) {
     "--output-format", "stream-json",
     "--verbose",
     "--include-partial-messages",
-    "--permission-mode", "acceptEdits",
+    // Not acceptEdits: it auto-approves edits to ANY file in the repo, which
+    // turns the path-scoped Write/Edit rules above into decoration and lets an
+    // injected posting rewrite a script the Bash rules allow. In default mode an
+    // edit outside the allowed paths needs approval, which -p cannot give.
+    "--permission-mode", "default",
     // pdf only, deliberately. --strict-mcp-config with no --mcp-config loads ZERO
     // MCP servers, so the tool lists below describe everything the agent can
     // reach — without it an MCP server from the user's own config could supply a

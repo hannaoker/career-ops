@@ -204,10 +204,28 @@ test("claudeCliArgs: carries the prompt and the streaming flags", () => {
   assert.equal(argValue(args, "-p"), "PROMPT-BODY");
   assert.equal(argValue(args, "--output-format"), "stream-json");
   assert.ok(args.includes("--include-partial-messages"));
-  // acceptEdits is load-bearing for this module's "denied by name, not by
-  // omission" argument: it auto-approves edit tools, so a write tool that is
-  // merely absent from the allow list would still be reachable.
-  assert.equal(argValue(args, "--permission-mode"), "acceptEdits");
+  // Default mode, never acceptEdits: acceptEdits auto-approves edits to any file
+  // in the repo, which would void the path-scoped Write/Edit rules and let an
+  // injected posting rewrite a script the Bash rules allow, then run it.
+  assert.equal(argValue(args, "--permission-mode"), "default");
+});
+
+test("persisting scope: shell and writes are pinned, never blanket", () => {
+  // Given the scope that handles untrusted job postings
+  const rules = TOOL_SCOPES.persisting.allowed.split(",").map((r) => r.trim());
+
+  // Then no rule grants a whole tool that can write or run code...
+  for (const bare of ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit"]) {
+    assert.ok(!rules.includes(bare), `persisting must not allow bare ${bare}`);
+  }
+  // ...every Bash rule names one repo script (so `node -e …` is unreachable)...
+  for (const rule of rules.filter((r) => r.startsWith("Bash("))) {
+    assert.match(rule, /^Bash\(node [a-z0-9-]+\.mjs:\*\)$/, `unpinned Bash rule: ${rule}`);
+  }
+  // ...and writes stay in data folders, away from anything executable.
+  for (const rule of rules.filter((r) => /^(Write|Edit)\(/.test(r))) {
+    assert.doesNotMatch(rule, /\.(mjs|js|cjs|ts|sh|json)\b|\.claude|node_modules|\((\*|\/|\.\.)/, `write rule too broad: ${rule}`);
+  }
 });
 
 test("claudeCliArgs: evaluate still ships write access", () => {

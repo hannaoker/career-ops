@@ -80,7 +80,7 @@ Return ONLY a JSON array, no prose, no code fence:
 }
 
 function runPlanner(binPath: string, isClaude: boolean, argsFor: (p: string) => string[], prompt: string): Promise<string> {
-  const args = isClaude ? ["-p", prompt, "--permission-mode", "acceptEdits", "--strict-mcp-config", "--allowedTools", "Read", "--disallowedTools", "Bash,Write,Edit,NotebookEdit,Task,WebFetch,WebSearch"] : argsFor(prompt);
+  const args = isClaude ? ["-p", prompt, "--permission-mode", "default", "--strict-mcp-config", "--allowedTools", "Read", "--disallowedTools", "Bash,Write,Edit,NotebookEdit,Task,WebFetch,WebSearch"] : argsFor(prompt);
   return new Promise((resolve) => {
     const child = spawnHeadlessCli(binPath, args, { cwd: careerOpsRoot(), env: process.env });
     let buf = "";

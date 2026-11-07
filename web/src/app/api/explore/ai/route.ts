@@ -211,7 +211,7 @@ export async function POST(req: Request) {
         "--verbose",
         "--include-partial-messages",
         "--permission-mode",
-        "acceptEdits",
+        "default",
         "--allowedTools",
         "Read,WebFetch,WebSearch,Glob,Grep", // WebSearch ADDED vs the read-only assistant
         "--disallowedTools",

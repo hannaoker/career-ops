@@ -109,7 +109,7 @@ export async function POST(req: Request) {
         "--verbose",
         "--include-partial-messages",
         "--permission-mode",
-        "acceptEdits",
+        "default",
         "--allowedTools",
         "Read,Glob,Grep", // read the temp PDF; CANNOT write/edit/shell (proposer)
         "--disallowedTools",

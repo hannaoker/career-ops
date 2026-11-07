@@ -915,10 +915,23 @@ process_offer() {
   # servers: they only evaluate offers and need none. Without it each parallel
   # worker inherits the parent session's MCP (e.g. Playwright) and they deadlock
   # fighting over the single shared browser when --parallel > 1 (issue #506).
+  #
+  # The worker reads an untrusted job posting, so its tools are pinned:
+  # Bash runs only the one script this prompt calls (`Bash(node:*)` would allow
+  # `node -e …`), and writes land only in the folders the worker produces.
+  # Default permission mode, not acceptEdits: acceptEdits auto-approves edits
+  # anywhere in the repo, so an injected posting could rewrite generate-pdf.mjs
+  # and then run it. `//` marks an absolute path in permission rules.
+  local w d allowed_tools="Read,WebFetch,WebSearch,Glob,Grep,Bash(node generate-pdf.mjs:*)"
+  for d in reports output batch/tracker-additions; do
+    for w in Write Edit; do
+      allowed_tools+=",$w(/$PROJECT_DIR/$d/**)"
+    done
+  done
   local -a claude_args=(
     -p
-    --permission-mode acceptEdits
-    --allowedTools "Read,WebFetch,WebSearch,Write,Edit,Bash(node:*),Glob,Grep"
+    --permission-mode default
+    --allowedTools "$allowed_tools"
     --disallowedTools "MultiEdit,NotebookEdit,Task"
     --strict-mcp-config
   )

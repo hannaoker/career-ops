@@ -104,6 +104,27 @@ console.log(`Found ${toProcess.length} roles scoring >= ${minScore}. Beginning b
 
 const reports = existsSync(reportsDir) ? readdirSync(reportsDir) : [];
 
+// What modes/pdf.md actually does, and nothing more: writes stay in output/
+// (application bundles live there too), jds/, and the /tmp render payload;
+// Bash is limited to the scripts the mode runs. `//` marks an absolute path.
+const TAILOR_SCRIPTS = [
+  'find.mjs', 'jd-skill-gap.mjs', 'cv-templates.mjs', 'build-cv-html.mjs',
+  'verify-cv-facts.mjs', 'generate-pdf.mjs', 'verify-ats.mjs', 'generate-cover-letter.mjs',
+];
+const TAILOR_WRITE_PATHS = [
+  `/${join(__dirname, 'output')}/**`,
+  `/${join(__dirname, 'jds')}/**`,
+  '//tmp/cv-*.json',
+  '//private/tmp/cv-*.json',
+];
+const TAILOR_ALLOWED_TOOLS = [
+  'Read', 'WebFetch', 'WebSearch', 'Glob', 'Grep',
+  ...TAILOR_WRITE_PATHS.flatMap((p) => [`Write(${p})`, `Edit(${p})`]),
+  ...TAILOR_SCRIPTS.map((s) => `Bash(node ${s}:*)`),
+  'Bash(npm run application:init:*)',
+  'Bash(npm run jd:similarity:*)',
+].join(',');
+
 for (let i = 0; i < toProcess.length; i++) {
   const job = toProcess[i];
   console.log(`\n[${i + 1}/${toProcess.length}] Tailoring CV for Report ${job.reportNum} (Score: ${job.score}) — ${job.url}`);
@@ -116,7 +137,12 @@ for (let i = 0; i < toProcess.length; i++) {
   
   const claudeArgs = [
     '-p',
-    '--dangerously-skip-permissions',
+    // Never --dangerously-skip-permissions: the worker reads the job posting,
+    // which is untrusted, so an injected posting would get a shell. Default
+    // mode denies anything outside these rules (-p cannot answer a prompt).
+    '--permission-mode', 'default',
+    '--allowedTools', TAILOR_ALLOWED_TOOLS,
+    '--disallowedTools', 'MultiEdit,NotebookEdit,Task',
     '--append-system-prompt-file',
     // Absolute: the state file already resolves through __dirname, so passing
     // this one bare handed the worker a cwd-relative path that only exists when
@@ -127,7 +153,9 @@ for (let i = 0; i < toProcess.length; i++) {
     prompt
   ];
   
-  const res = spawnSync('claude', claudeArgs, { stdio: 'inherit' });
+  // cwd pinned to the project root: the Bash rules name repo scripts by
+  // relative path, and the prompt's reports/ path is root-relative.
+  const res = spawnSync('claude', claudeArgs, { stdio: 'inherit', cwd: __dirname });
   if (res.error) {
     console.error(`Error running claude: ${res.error.message}`);
   } else if (res.status !== 0) {
